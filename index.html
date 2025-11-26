@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Simple Space Game</title>
+<style>
+  body { margin:0; overflow:hidden; background:black; }
+  canvas { display:block; margin:0 auto; background:#000; }
+  #score {
+    position: absolute; top: 10px; left: 10px;
+    color: white; font-family: Arial; font-size: 20px;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="500" height="600"></canvas>
+<div id="score">Score: 0</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let ship = { x: 230, y: 540, width: 40, height: 40 };
+let bullets = [];
+let enemies = [];
+let score = 0;
+let gameOver = false;
+
+function drawShip() {
+  ctx.fillStyle = "cyan";
+  ctx.fillRect(ship.x, ship.y, ship.width, ship.height);
+}
+
+function drawBullets() {
+  ctx.fillStyle = "yellow";
+  bullets.forEach(b => ctx.fillRect(b.x, b.y, 5, 10));
+}
+
+function drawEnemies() {
+  ctx.fillStyle = "red";
+  enemies.forEach(e => ctx.fillRect(e.x, e.y, 40, 40));
+}
+
+function moveBullets() {
+  bullets = bullets.filter(b => b.y > -10);
+  bullets.forEach(b => b.y -= 7);
+}
+
+function moveEnemies() {
+  enemies.forEach(e => e.y += 2);
+  enemies = enemies.filter(e => e.y < 650);
+}
+
+function spawnEnemy() {
+  const x = Math.random() * 460;
+  enemies.push({ x, y: -40, width: 40, height: 40 });
+}
+
+function detectCollisions() {
+  bullets.forEach((b, bi) => {
+    enemies.forEach((e, ei) => {
+      if (b.x < e.x + e.width &&
+          b.x + 5 > e.x &&
+          b.y < e.y + e.height &&
+          b.y + 10 > e.y) {
+        bullets.splice(bi, 1);
+        enemies.splice(ei, 1);
+        score++;
+        document.getElementById("score").innerText = "Score: " + score;
+      }
+    });
+  });
+
+  enemies.forEach(e => {
+    if (ship.x < e.x + e.width &&
+        ship.x + ship.width > e.x &&
+        ship.y < e.y + e.height &&
+        ship.height + ship.y > e.y) {
+      gameOver = true;
+    }
+  });
+}
+
+function drawGameOver() {
+  ctx.fillStyle = "white";
+  ctx.font = "40px Arial";
+  ctx.fillText("GAME OVER", 120, 300);
+}
+
+function gameLoop() {
+  if (gameOver) {
+    drawGameOver();
+    return;
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawShip();
+  drawBullets();
+  drawEnemies();
+
+  moveBullets();
+  moveEnemies();
+  detectCollisions();
+
+  requestAnimationFrame(gameLoop);
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" && ship.x > 0) ship.x -= 20;
+  if (e.key === "ArrowRight" && ship.x < 460) ship.x += 20;
+  if (e.key === " " || e.key === "ArrowUp") {
+    bullets.push({ x: ship.x + 18, y: ship.y });
+  }
+});
+
+setInterval(spawnEnemy, 800);
+gameLoop();
+</script>
+
+</body>
+</html>
